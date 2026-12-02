@@ -735,6 +735,9 @@ async function submitAnuncio() {
   const website = document.getElementById('a-website').value.trim();
   const description = document.getElementById('a-description').value.trim();
   const email = document.getElementById('a-email').value.trim();
+  const planEl = document.getElementById('a-plan');
+  const planDays = planEl ? parseInt(planEl.value, 10) : 30;
+  const planLabel = planEl ? planEl.options[planEl.selectedIndex].text : '1 mês — R$ 300,00';
   const imageInput = document.getElementById('a-image');
 
   if (!ownerName || !businessName || !type || !category || !state || !city || !email) {
@@ -762,6 +765,8 @@ async function submitAnuncio() {
     website,
     description,
     email,
+    planDays,
+    planLabel,
     image,
     status: 'pending',
     featured: false,

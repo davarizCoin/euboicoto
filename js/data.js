@@ -175,14 +175,14 @@ const SAMPLE_ADVERTISERS = [
     image: 'assets/ad-catarina.jpg', dateAdded: '2026-12-02'
   },
   {
-    id: 'a002', ownerName: 'Carlos Mendes', businessName: 'TechBR Solutions',
-    type: 'virtual', category: 'comercio-virtual',
-    country: 'BR', state: 'MG', city: 'Belo Horizonte', neighborhood: 'Savassi',
-    address: null, phone: '(31) 3333-4444',
-    website: 'https://techbr.com.br',
-    description: 'Loja online de eletrônicos com entrega garantida e suporte humanizado. 7 anos de mercado.',
-    email: 'contato@techbr.com.br', status: 'approved', featured: false,
-    image: null, dateAdded: '2026-10-20'
+    id: 'a002', ownerName: 'Doces.com', businessName: 'Doces.com - Confeitaria Afetiva',
+    type: 'fisico', category: 'alimentacao',
+    country: 'BR', state: '', city: '', neighborhood: '',
+    address: 'Encomendas pelo WhatsApp', phone: '21 97640-2822',
+    website: 'https://wa.me/5521976402822?text=' + encodeURIComponent('Vi seu anuncio no site Eu Boicoto e gostaria de maiores informacoes'),
+    description: 'Cardápio de Natal: Rabanadas recheadas e tradicionais, Pudim, Manjar, Pavê e Banoffee!',
+    email: 'contato@docescom.com.br', status: 'approved', featured: true,
+    image: 'assets/ad-doces.jpg', dateAdded: '2026-12-02'
   }
 ];
 
@@ -208,9 +208,9 @@ function initData() {
     localStorage.setItem(KEYS.adminPass, 'boicote2026');
     localStorage.setItem(KEYS.initialized, 'true');
   }
-  if (!localStorage.getItem('boicote_v2_ad')) {
+  if (!localStorage.getItem('boicote_v3_ad')) {
     localStorage.setItem(KEYS.advertisers, JSON.stringify(SAMPLE_ADVERTISERS));
-    localStorage.setItem('boicote_v2_ad', 'true');
+    localStorage.setItem('boicote_v3_ad', 'true');
   }
 }
 

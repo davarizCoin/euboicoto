@@ -230,6 +230,7 @@ function renderAdminAdCard(a, isPending) {
           ${a.website ? ` &nbsp;·&nbsp; <a href="${escapeHtml(a.website)}" target="_blank" style="color:var(--gold)">${escapeHtml(a.website)}</a>` : ''}
         </div>
         <div class="admin-desc">${escapeHtml(a.description)}</div>
+        ${a.planLabel ? `<div class="admin-card-meta" style="margin-top:4px;color:var(--gold)">💳 Plano escolhido: <strong>${escapeHtml(a.planLabel)}</strong></div>` : ''}
         ${a.image ? `<img src="${escapeHtml(a.image)}" alt="Logo/Banner" style="max-width:160px;border-radius:8px;margin-top:8px;border:1px solid var(--border)">` : ''}
         ${!isPending && a.expiresAt ? `<div class="admin-card-meta" style="margin-top:6px;color:var(--gold)">
           ⏰ Válido até: ${new Date(a.expiresAt).toLocaleDateString('pt-BR')}
@@ -239,10 +240,10 @@ function renderAdminAdCard(a, isPending) {
       <div class="admin-actions" style="flex-direction:column; gap:8px">
         ${isPending ? `
           <select class="filter-select" id="ad-duration-${a.id}" style="padding:6px 10px;font-size:12px">
-            <option value="7">1 semana (7 dias)</option>
-            <option value="14">2 semanas (14 dias)</option>
-            <option value="30" selected>1 mês (30 dias)</option>
-            <option value="90">3 meses (90 dias)</option>
+            <option value="7" ${a.planDays === 7 ? 'selected' : ''}>1 semana (7 dias) — R$ 100</option>
+            <option value="14" ${a.planDays === 14 ? 'selected' : ''}>2 semanas (14 dias)</option>
+            <option value="30" ${!a.planDays || a.planDays === 30 ? 'selected' : ''}>1 mês (30 dias) — R$ 300</option>
+            <option value="90" ${a.planDays === 90 ? 'selected' : ''}>3 meses (90 dias)</option>
           </select>
           <button class="btn-action btn-approve" onclick="approveAd('${a.id}')">✅ Aprovar</button>
           <button class="btn-action btn-reject" onclick="rejectAd('${a.id}')">❌ Rejeitar</button>
