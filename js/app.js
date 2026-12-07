@@ -519,10 +519,6 @@ function setupAdSidebar() {
   const closeBtn = document.getElementById('btn-close-curtain');
   if (!curtain || !toggleBtn || !closeBtn) return;
 
-  toggleBtn.addEventListener('click', () => {
-    curtain.classList.toggle('open');
-  });
-
   closeBtn.addEventListener('click', () => {
     curtain.classList.remove('open');
   });
