@@ -61,11 +61,12 @@ const CITIES = {
 
 // --- Categorias ---
 const CATEGORIES = [
-  { id: 'comercio-fisico',   label: 'Comércio Físico',        icon: '🏪' },
-  { id: 'comercio-virtual',  label: 'Comércio Virtual',       icon: '🌐' },
-  { id: 'alimentacao',       label: 'Alimentação & Delivery', icon: '🍽️' },
-  { id: 'prestador',         label: 'Prestador de Serviço',   icon: '🔧' },
-  { id: 'empresa',           label: 'Empresa / Corporação',   icon: '🏢' }
+  { id: 'comercio-fisico',      label: 'Comércio Físico',        icon: '🏪' },
+  { id: 'comercio-virtual',     label: 'Comércio Virtual',       icon: '🌐' },
+  { id: 'influenciador-artista',label: 'Influenciador / Artista',icon: '🎭' },
+  { id: 'alimentacao',          label: 'Alimentação & Delivery', icon: '🍽️' },
+  { id: 'prestador',            label: 'Prestador de Serviço',   icon: '🔧' },
+  { id: 'empresa',              label: 'Empresa / Corporação',   icon: '🏢' }
 ];
 
 // --- Filtro de Palavrões (PT-BR) ---
@@ -200,22 +201,41 @@ const KEYS = {
   adminPass: 'boicote_admin_pass'
 };
 
+const ADMIN_PASS_HASH = '8e4d73d10bd7d6aa8a8f300c73834caedaf262c065950911fd0006beab342704';
+
 function initData() {
   if (!localStorage.getItem(KEYS.initialized)) {
-    localStorage.setItem(KEYS.boycotts, JSON.stringify(SAMPLE_BOYCOTTS));
+    localStorage.setItem(KEYS.boycotts, JSON.stringify([]));
     localStorage.setItem(KEYS.advertisers, JSON.stringify(SAMPLE_ADVERTISERS));
     localStorage.setItem(KEYS.votes, JSON.stringify({}));
-    localStorage.setItem(KEYS.adminPass, 'boicote2026');
+    localStorage.setItem(KEYS.adminPass, ADMIN_PASS_HASH);
     localStorage.setItem(KEYS.initialized, 'true');
   }
   if (!localStorage.getItem('boicote_v3_ad')) {
     localStorage.setItem(KEYS.advertisers, JSON.stringify(SAMPLE_ADVERTISERS));
     localStorage.setItem('boicote_v3_ad', 'true');
   }
+  if (!localStorage.getItem('boicote_v5_clean')) {
+    localStorage.setItem(KEYS.boycotts, JSON.stringify([]));
+    localStorage.setItem(KEYS.votes, JSON.stringify({}));
+    localStorage.setItem(KEYS.adminPass, ADMIN_PASS_HASH);
+    localStorage.setItem('boicote_v5_clean', 'true');
+  }
+}
+
+function _normMatch(s) {
+  return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 function getBoycotts(statusFilter = 'approved') {
-  const data = JSON.parse(localStorage.getItem(KEYS.boycotts) || '[]');
+  let data = JSON.parse(localStorage.getItem(KEYS.boycotts) || '[]');
+  const now = Date.now();
+  const limitMs = 72 * 60 * 60 * 1000;
+  const filtered = data.filter(b => !(b.removeThresholdSince && (now - b.removeThresholdSince >= limitMs)));
+  if (filtered.length !== data.length) {
+    localStorage.setItem(KEYS.boycotts, JSON.stringify(filtered));
+    data = filtered;
+  }
   return statusFilter === 'all' ? data : data.filter(b => b.status === statusFilter);
 }
 
@@ -246,6 +266,19 @@ function saveAdvertiser(advertiser) {
   if (idx >= 0) data[idx] = advertiser;
   else data.push(advertiser);
   localStorage.setItem(KEYS.advertisers, JSON.stringify(data));
+
+  // Se o anunciante estiver na lista de boicotados com mesmo nome e endereço, remove do boicote
+  const boycotts = getAllBoycotts();
+  const aName = _normMatch(advertiser.name);
+  const aAddr = _normMatch(advertiser.address);
+  const updatedBoycotts = boycotts.filter(b => {
+    if (_normMatch(b.name) !== aName) return true;
+    if (aAddr && _normMatch(b.address)) return _normMatch(b.address) !== aAddr;
+    return false;
+  });
+  if (updatedBoycotts.length !== boycotts.length) {
+    localStorage.setItem(KEYS.boycotts, JSON.stringify(updatedBoycotts));
+  }
 }
 
 function getUserVote(boycottId) {
@@ -289,6 +322,14 @@ function castVote(boycottId, voteType) {
     saveUserVote(boycottId, null);
   }
 
+  const totalVotes = (boycott.votes.valid || 0) + (boycott.votes.remove || 0);
+  const removePct = totalVotes > 0 ? (boycott.votes.remove / totalVotes) * 100 : 0;
+  if (totalVotes > 0 && removePct > 90) {
+    if (!boycott.removeThresholdSince) boycott.removeThresholdSince = Date.now();
+  } else {
+    delete boycott.removeThresholdSince;
+  }
+
   localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
   return boycott;
 }
@@ -297,8 +338,10 @@ function generateId(prefix) {
   return prefix + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
 }
 
-function checkAdminPass(pass) {
-  return pass === localStorage.getItem(KEYS.adminPass);
+async function checkAdminPass(pass) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass));
+  const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return hash === (localStorage.getItem(KEYS.adminPass) || ADMIN_PASS_HASH);
 }
 
 // Fuzzy search helper

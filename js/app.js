@@ -39,9 +39,12 @@ function setupThemeToggle() {
 // ---- Stats ----
 function renderStats() {
   const stats = getStats();
-  document.getElementById('stat-total').textContent = stats.total;
-  document.getElementById('stat-pending').textContent = stats.todayDenuncias;
-  document.getElementById('stat-states').textContent = stats.states;
+  const elTotal = document.getElementById('stat-total');
+  const elPending = document.getElementById('stat-pending');
+  const elStates = document.getElementById('stat-states');
+  if (elTotal) elTotal.textContent = stats.total;
+  if (elPending) elPending.textContent = stats.todayDenuncias;
+  if (elStates) elStates.textContent = stats.states;
 }
 
 // ---- Type (Físico/Virtual) & Country Toggles ----
@@ -294,14 +297,13 @@ function renderResults() {
 }
 
 function renderBoycottSquare(b) {
-  const countryObj = COUNTRIES.find(c => c.code === (b.country || 'BR'));
-  const flag = countryObj ? countryObj.flag : '🇧🇷';
-  const address = [b.neighborhood, b.city, b.state].filter(Boolean).join(' · ');
+  const countryCode = b.country || 'BR';
+  const loc = [countryCode, b.state, b.city, b.neighborhood].filter(Boolean).join(' - ');
 
   return `
-  <div class="boycott-square" onclick="openBoycottDetail('${b.id}')" role="button" tabindex="0">
-    <div class="boycott-square-name"><span class="red-star">★</span>${escapeHtml(b.name)}</div>
-    <div class="boycott-square-address">${flag} ${escapeHtml(address)}</div>
+  <div class="boycott-row-item" onclick="openBoycottDetail('${b.id}')" role="button" tabindex="0">
+    <span class="boycott-row-name">${escapeHtml(b.name)}</span>
+    <span class="boycott-row-loc">${escapeHtml(loc)}</span>
   </div>`;
 }
 
@@ -339,12 +341,16 @@ function openBoycottDetail(id, preserveScroll = false) {
       </div>`;
   }
 
+  const shareUrl = window.location.origin + window.location.pathname + '#boicotado-' + encodeURIComponent(b.id);
+  const shareText = encodeURIComponent(`Conheça este boicote no Eu Boicoto: ${b.name} (${b.city} - ${b.state})`);
+  const shareUrlEnc = encodeURIComponent(shareUrl);
+
   document.getElementById('detail-body').innerHTML = `
     <div style="margin-bottom:16px">
       <div class="boycott-name" style="font-size:20px;margin-bottom:6px"><span class="red-star">★</span>${escapeHtml(b.name)}</div>
       <div class="boycott-meta">
         <span>${cat ? cat.icon + ' ' + cat.label : b.category}</span>
-        <span>📍 ${escapeHtml(b.neighborhood)} · ${escapeHtml(b.city)} · ${escapeHtml(b.state)}</span>
+        <span>📍 ${b.address ? escapeHtml(b.address) + ' · ' : ''}${escapeHtml(b.neighborhood)} · ${escapeHtml(b.city)} · ${escapeHtml(b.state)}</span>
         <span>📅 ${b.dateAdded}</span>
       </div>
     </div>
@@ -355,6 +361,11 @@ function openBoycottDetail(id, preserveScroll = false) {
     <div class="proof-links">
       ${b.proofLinks.map(l => `<a class="proof-link" href="${escapeHtml(l)}" target="_blank" rel="noopener">🔗 ${escapeHtml(l.length > 50 ? l.slice(0, 50) + '...' : l)}</a>`).join('')}
     </div>` : ''}
+
+    <!-- Compartilhar Link -->
+    <div class="detail-share-bar">
+      <button type="button" class="btn-share" onclick="copyBoycottLink('${b.id}')">🔗 Copiar Link</button>
+    </div>
 
     <!-- Thermometer -->
     <div class="thermometer-section">
@@ -390,14 +401,14 @@ function openBoycottDetail(id, preserveScroll = false) {
                 ${(b.comments || []).map((c, idx) => `
                   <tr>
                     <td>
-                      <strong>${escapeHtml(c.name)}</strong><br>
-                      <span class="comment-vote-tag ${c.vote}" style="font-size:10px">${c.vote === 'valid' ? '👍 Válido' : '👎 Remover'}</span>
+                      <strong>${escapeHtml(c.name)}</strong>
                     </td>
                     <td>${escapeHtml(c.text)}</td>
                     <td>
                       <div class="comment-actions">
                         <button type="button" class="btn-comment-vote" onclick="voteComment('${b.id}', ${idx}, 'like')">👍 ${c.likes || 0}</button>
                         <button type="button" class="btn-comment-vote" onclick="voteComment('${b.id}', ${idx}, 'dislike')">👎 ${c.dislikes || 0}</button>
+                        <button type="button" class="btn-comment-vote" onclick="reportComment('${b.id}', ${idx})" title="Denunciar depoimento">🚩 ${c.reports || 0}</button>
                       </div>
                     </td>
                   </tr>`).join('')}
@@ -432,6 +443,22 @@ function voteComment(boycottId, idx, type) {
   const c = b.comments[idx];
   if (type === 'like') c.likes = (c.likes || 0) + 1;
   else c.dislikes = (c.dislikes || 0) + 1;
+  localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
+  openBoycottDetail(boycottId, true);
+}
+
+function reportComment(boycottId, idx) {
+  const data = getAllBoycotts();
+  const b = data.find(x => x.id === boycottId);
+  if (!b || !b.comments || !b.comments[idx]) return;
+  const c = b.comments[idx];
+  c.reports = (c.reports || 0) + 1;
+  if (c.reports > 10) {
+    b.comments.splice(idx, 1);
+    showToast('🗑️ Depoimento removido automaticamente após mais de 10 denúncias.', 'info');
+  } else {
+    showToast(`🚩 Depoimento denunciado (${c.reports}/11).`, 'info');
+  }
   localStorage.setItem(KEYS.boycotts, JSON.stringify(data));
   openBoycottDetail(boycottId, true);
 }
@@ -663,10 +690,32 @@ function submitDenuncia() {
   const state = country === 'BR' ? document.getElementById('d-state').value : document.getElementById('d-state-text').value.trim();
   const city = country === 'BR' ? document.getElementById('d-city').value : document.getElementById('d-city-text').value.trim();
   const neighborhood = document.getElementById('d-neighborhood').value.trim();
+  const streetType = document.getElementById('d-street-type').value;
+  const street = document.getElementById('d-street').value.trim();
+  const number = document.getElementById('d-number').value.trim();
+  const complement = document.getElementById('d-complement').value.trim();
   const description = document.getElementById('d-description').value.trim();
 
-  if (!name || !category || !state || !city || !neighborhood || !description) {
+  if (!name || !category || !state || !city || !neighborhood || !street || !number || !description) {
     showToast('Preencha todos os campos obrigatórios (*).', 'error');
+    return;
+  }
+
+  const address = `${streetType} ${street}, ${number}${complement ? ' - ' + complement : ''}`;
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  const isAdvertiser = (typeof getAllAdvertisers === 'function' ? getAllAdvertisers() : []).find(a =>
+    norm(a.name) === norm(name) && (!norm(a.address) || norm(a.address) === norm(address))
+  );
+  if (isAdvertiser) {
+    showToast('❌ Este estabelecimento é um anunciante ativo na plataforma e não pode ser denunciado.', 'error');
+    return;
+  }
+
+  const duplicate = (typeof getBoycotts === 'function' ? getBoycotts() : []).find(b =>
+    norm(b.name) === norm(name) && norm(b.address) === norm(address) && norm(b.city) === norm(city)
+  );
+  if (duplicate) {
+    showToast('⚠️ Este estabelecimento neste endereço já está cadastrado!', 'error');
     return;
   }
 
@@ -681,6 +730,7 @@ function submitDenuncia() {
     state,
     city,
     neighborhood: filterBadWords(neighborhood),
+    address: filterBadWords(address),
     description: filterBadWords(description),
     proofLinks,
     dateAdded: new Date().toISOString().split('T')[0],
@@ -694,6 +744,19 @@ function submitDenuncia() {
   closeModal('modal-denuncia');
   renderStats();
   showToast('✅ Denúncia enviada! Aguardando aprovação do administrador.', 'success');
+}
+
+function copyBoycottLink(id, isInstagram) {
+  const url = window.location.origin + window.location.pathname + '#boicotado-' + encodeURIComponent(id);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      showToast(isInstagram ? '🔗 Link copiado! Cole no seu Story ou Bio do Instagram.' : '🔗 Link copiado para a área de transferência!', 'success');
+    }).catch(() => {
+      showToast('🔗 Link: ' + url, 'info');
+    });
+  } else {
+    showToast('🔗 Link: ' + url, 'info');
+  }
 }
 
 function compressAdImage(file) {

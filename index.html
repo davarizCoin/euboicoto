@@ -14,12 +14,14 @@
   <!-- HEADER -->
   <header class="header">
     <div class="header-inner">
+      <div class="header-left">
+        <button class="btn-nav btn-anunciar" onclick="openModal('modal-anuncio')">📢 Anuncie Aqui</button>
+      </div>
       <a href="index.html" class="logo">
         <img src="assets/logo.jpg" alt="Eu Boicoto" class="logo-img-sm">
         <span class="logo-text"><span>Eu Boicoto</span></span>
       </a>
       <nav class="header-nav">
-        <button class="btn-nav btn-anunciar" onclick="openModal('modal-anuncio')">📢 Anuncie Aqui</button>
         <button class="btn-nav btn-primary" onclick="openModal('modal-denuncia')">➕ Denunciar</button>
         <button class="btn-theme-toggle" id="btn-theme-toggle" title="Alternar modo claro/escuro" aria-label="Alternar tema">☀️</button>
       </nav>
@@ -27,70 +29,30 @@
   </header>
 
   <!-- HERO / SEARCH -->
-  <section class="hero">
-    <img src="assets/logo.jpg" alt="Logo Eu Boicoto" class="hero-logo">
-    <h1>Conheça os <span>Boicotados</span></h1>
-    <p>Busque por nome ou localidade. Denuncie estabelecimentos. Apoie quem age com ética.</p>
-
-    <!-- Tipo: Físico / Virtual -->
-    <div class="type-toggle-bar" role="group" aria-label="Tipo de estabelecimento">
-      <button class="type-btn active" data-type="">Todos</button>
-      <button class="type-btn" data-type="fisico">🏪 Estabelecimento Físico</button>
-      <button class="type-btn" data-type="virtual">🌐 Estabelecimento Virtual</button>
-    </div>
-
-    <!-- País -->
-    <div class="country-bar" role="group" aria-label="País">
-      <button class="country-btn active" data-country="BR">🇧🇷 Brasil</button>
-      <button class="country-btn" data-country="US">🇺🇸 Estados Unidos</button>
-      <button class="country-btn" data-country="PT">🇵🇹 Portugal</button>
-      <button class="country-btn" data-country="JP">🇯🇵 Japão</button>
-    </div>
-
-    <!-- Search Bar -->
-    <div class="search-wrapper">
-      <div class="search-bar">
-        <span class="search-icon">🔍</span>
-        <input
-          class="search-input"
-          id="search-input"
-          type="text"
-          placeholder="Digite o nome do estabelecimento..."
-          autocomplete="off"
-          aria-label="Buscar estabelecimento"
-        >
-        <button class="btn-nearby" id="btn-nearby" title="Localizar boicotados próximos a você">📍 Perto de mim</button>
-        <button class="btn-search" id="btn-search">Buscar</button>
+  <section class="hero hero-clean">
+    <div class="hero-art-box">
+      <img src="assets/hero-banner.jpg" alt="Eu Boicoto" class="hero-art-img">
+      <!-- Search Bar em cima da imagem abaixo centralizado -->
+      <div class="search-wrapper hero-search-overlay">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input
+            class="search-input"
+            id="search-input"
+            type="text"
+            placeholder="Digite o nome do estabelecimento..."
+            autocomplete="off"
+            aria-label="Buscar estabelecimento"
+          >
+          <button class="btn-nearby" id="btn-nearby" title="Localizar boicotados próximos a você">📍 Perto de mim</button>
+          <button class="btn-search" id="btn-search">Buscar</button>
+        </div>
+        <div class="autocomplete-dropdown" id="autocomplete-dropdown"></div>
       </div>
-      <div class="autocomplete-dropdown" id="autocomplete-dropdown"></div>
     </div>
 
-    <!-- Filter Bar (Brasil: Estado -> Cidade -> Bairro; Outros: Cidade/Região -> Bairro) -->
-    <div class="filter-bar" id="filter-bar">
-      <select class="filter-select" id="filter-state" aria-label="Filtrar por estado">
-        <option value="">Todos os Estados</option>
-      </select>
-      <select class="filter-select" id="filter-city" disabled aria-label="Filtrar por cidade">
-        <option value="">Cidade</option>
-      </select>
-      <input
-        class="filter-select"
-        id="filter-city-text"
-        type="text"
-        placeholder="Cidade / Região"
-        style="display:none;cursor:text"
-        aria-label="Filtrar por cidade ou região"
-      >
-      <input
-        class="filter-select"
-        id="filter-neighborhood"
-        type="text"
-        placeholder="Bairro"
-        aria-label="Filtrar por bairro"
-        style="cursor:text"
-      >
-      <button class="btn-clear-filters" id="btn-clear-filters">✕ Limpar</button>
-    </div>
+    <h1>Conheça os <span>Boicotados</span></h1>
+    <p>Busque por nome ou localidade e denuncie comercio e estabelecimentos.</p>
   </section>
 
   <!-- STATS BAR -->
@@ -99,10 +61,6 @@
       <div class="stat-item">
         <span class="stat-number" id="stat-total">0</span>
         <span class="stat-label">Boicotados</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-number" id="stat-pending">0</span>
-        <span class="stat-label">Aguardando Revisão</span>
       </div>
       <div class="stat-item">
         <span class="stat-number" id="stat-states">0</span>
@@ -118,7 +76,6 @@
       <span class="results-count" id="results-count">0 encontrados</span>
     </div>
 
-    <div class="section-label">🚫 Estabelecimentos Boicotados</div>
     <div class="boycott-grid" id="boycott-results"></div>
   </main>
 
@@ -159,7 +116,7 @@
       </div>
     </div>
     <div class="footer-copy" style="text-align:center">
-      © 2026 <a href="index.html">Eu Boicoto</a>. Plataforma colaborativa. As denúncias são moderadas antes da publicação.
+      © 2026 <a href="index.html">Eu Boicoto</a>. Plataforma colaborativa. Todos os Direitos reservados.
     </div>
   </footer>
 
@@ -235,6 +192,38 @@
           <div class="form-group">
             <label class="form-label" for="d-neighborhood">Bairro <span class="form-required">*</span></label>
             <input class="form-input" id="d-neighborhood" type="text" placeholder="Nome do bairro" maxlength="80" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="d-street-type">Tipo de Endereço <span class="form-required">*</span></label>
+              <select class="form-select" id="d-street-type" required>
+                <option value="Rua">Rua</option>
+                <option value="Avenida">Avenida</option>
+                <option value="Travessa">Travessa</option>
+                <option value="Alameda">Alameda</option>
+                <option value="Praça">Praça</option>
+                <option value="Esquina">Esquina</option>
+                <option value="Estrada">Estrada</option>
+                <option value="Rodovia">Rodovia</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="d-street">Logradouro <span class="form-required">*</span></label>
+              <input class="form-input" id="d-street" type="text" placeholder="Ex: Paulista, das Flores..." maxlength="120" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="d-number">Número <span class="form-required">*</span></label>
+              <input class="form-input" id="d-number" type="number" min="0" inputmode="numeric" placeholder="Somente números" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="d-complement">Complemento / Outros (Loja, Sala...)</label>
+              <input class="form-input" id="d-complement" type="text" placeholder="Ex: Loja 12, Sala 3, Shopping..." maxlength="80">
+            </div>
           </div>
 
           <!-- Alerta de Duplicata -->

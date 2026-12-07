@@ -17,9 +17,9 @@ function checkLogin() {
   }
 }
 
-document.getElementById('btn-login')?.addEventListener('click', () => {
+document.getElementById('btn-login')?.addEventListener('click', async () => {
   const pass = document.getElementById('admin-pass').value;
-  if (checkAdminPass(pass)) {
+  if (await checkAdminPass(pass)) {
     sessionStorage.setItem('boicote_admin_logged', 'true');
     showDashboard();
   } else {
