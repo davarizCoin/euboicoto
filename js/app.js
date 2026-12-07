@@ -734,7 +734,7 @@ function submitDenuncia() {
     description: filterBadWords(description),
     proofLinks,
     dateAdded: new Date().toISOString().split('T')[0],
-    status: 'pending',
+    status: 'approved',
     votes: { valid: 0, remove: 0 },
     comments: []
   });
@@ -743,7 +743,8 @@ function submitDenuncia() {
   document.getElementById('duplicate-warning').style.display = 'none';
   closeModal('modal-denuncia');
   renderStats();
-  showToast('✅ Denúncia enviada! Aguardando aprovação do administrador.', 'success');
+  renderResults();
+  showToast('✅ Denúncia publicada com sucesso!', 'success');
 }
 
 function copyBoycottLink(id, isInstagram) {
